@@ -90,6 +90,84 @@ export function createAdmin(accounts: Account[], input: { name: string; email: s
   return { accounts: [...accounts, next] };
 }
 
+export type JudgeInviteInput = {
+  name?: string;
+  email: string;
+  passwordHash: string;
+};
+
+/** Admin-added judges are approved immediately so Google sign-in can open the Fuel desk. */
+export function createApprovedJudge(accounts: Account[], input: JudgeInviteInput, now: string) {
+  const email = normalizeEmail(input.email);
+  if (!email.includes("@") || email.startsWith("@") || email.endsWith("@")) {
+    return { accounts, error: "Enter a valid email." };
+  }
+  const existing = accounts.find((account) => account.email === email);
+  if (existing?.role === "admin") {
+    return { accounts, error: "That email already belongs to an admin." };
+  }
+  if (existing?.role === "judge" && existing.status === "approved") {
+    return { accounts, error: "That email already has judge access." };
+  }
+  const providedName = (input.name || "").trim().replace(/\s+/g, " ");
+  const name = providedName || existing?.name || email.split("@")[0] || "Judge";
+  const next: Account = {
+    name,
+    email,
+    passwordHash: input.passwordHash || existing?.passwordHash || "",
+    role: "judge",
+    status: "approved",
+    createdAt: existing?.createdAt || now,
+    reviewedAt: now,
+  };
+  if (!next.passwordHash) return { accounts, error: "A password hash is required." };
+  const accountsNext = existing
+    ? accounts.map((account) => (account.email === email ? next : account))
+    : [...accounts, next];
+  return { accounts: accountsNext, account: next };
+}
+
+export type JudgeImportRow = {
+  email: string;
+  name?: string;
+  passwordHash: string;
+};
+
+export type JudgeImportResult = {
+  accounts: Account[];
+  added: string[];
+  updated: string[];
+  skipped: { email: string; reason: string }[];
+};
+
+export function importApprovedJudges(accounts: Account[], rows: JudgeImportRow[], now: string): JudgeImportResult {
+  let next = accounts;
+  const added: string[] = [];
+  const updated: string[] = [];
+  const skipped: { email: string; reason: string }[] = [];
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const email = normalizeEmail(row.email);
+    if (!email) continue;
+    if (seen.has(email)) {
+      skipped.push({ email, reason: "Duplicate row in this import." });
+      continue;
+    }
+    seen.add(email);
+    const before = next.find((account) => account.email === email);
+    const result = createApprovedJudge(next, row, now);
+    if (result.error) {
+      skipped.push({ email, reason: result.error });
+      continue;
+    }
+    next = result.accounts;
+    if (before && before.status !== "approved") updated.push(email);
+    else if (!before) added.push(email);
+    else skipped.push({ email, reason: "That email already has judge access." });
+  }
+  return { accounts: next, added, updated, skipped };
+}
+
 export function admitGoogleIdentity(
   accounts: Account[],
   input: { name: string; email: string; passwordHash: string },
