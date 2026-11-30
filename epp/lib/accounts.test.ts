@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { admitGoogleIdentity, bootstrapAdmin, createAdmin, DALE_GOOGLE_ADMIN_EMAIL, loginResult, requestJudge, reviewRequest, type Account } from "./accounts.ts";
+import {
+  admitGoogleIdentity,
+  bootstrapAdmin,
+  createAdmin,
+  createApprovedJudge,
+  DALE_GOOGLE_ADMIN_EMAIL,
+  importApprovedJudges,
+  loginResult,
+  requestJudge,
+  reviewRequest,
+  type Account,
+} from "./accounts.ts";
 
 const now = "2026-11-24T13:00:00.000Z";
 
@@ -66,4 +77,31 @@ test("only a new email can become an admin", () => {
   assert.equal(created.accounts.at(-1)?.status, "approved");
   const clash = createAdmin(created.accounts, { name: "Second Admin", email: "second@example.com", passwordHash: "hash" }, now);
   assert.match(clash.error ?? "", /already/);
+});
+
+test("an admin can approve a judge immediately", () => {
+  const created = createApprovedJudge([], { email: "Ada@Example.com", name: "Ada Judge", passwordHash: "hash" }, now);
+  assert.equal(created.error, undefined);
+  assert.equal(created.account?.status, "approved");
+  assert.equal(created.account?.role, "judge");
+  assert.equal(created.account?.email, "ada@example.com");
+  const again = createApprovedJudge(created.accounts, { email: "ada@example.com", passwordHash: "hash" }, now);
+  assert.match(again.error ?? "", /already has judge access/);
+});
+
+test("importing judges adds new rows and upgrades pending ones", () => {
+  const pending = requestJudge([], { name: "Pending Judge", email: "pending@example.com", passwordHash: "old" }, now);
+  const result = importApprovedJudges(
+    pending.accounts,
+    [
+      { email: "pending@example.com", passwordHash: "new" },
+      { email: "new@example.com", name: "New Judge", passwordHash: "hash" },
+      { email: "new@example.com", passwordHash: "hash" },
+    ],
+    now,
+  );
+  assert.deepEqual(result.added, ["new@example.com"]);
+  assert.deepEqual(result.updated, ["pending@example.com"]);
+  assert.equal(result.skipped.length, 1);
+  assert.equal(result.accounts.find((account) => account.email === "pending@example.com")?.status, "approved");
 });
