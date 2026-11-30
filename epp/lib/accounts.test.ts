@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addApprovedJudge, admitGoogleIdentity, bootstrapAdmin, createAdmin, DALE_GOOGLE_ADMIN_EMAIL, loginDestination, loginResult, passwordAuditChange, passwordStatusLabel, removeJudge, requestJudge, resetJudgePassword, reviewRequest, setJudgePassword, type Account } from "./accounts.ts";
+import { addApprovedJudge, admitGoogleIdentity, bootstrapAdmin, createAdmin, DALE_GOOGLE_ADMIN_EMAIL, importApprovedJudges, loginDestination, loginResult, passwordAuditChange, passwordStatusLabel, removeJudge, requestJudge, resetJudgePassword, reviewRequest, setJudgePassword, type Account } from "./accounts.ts";
 import { hashPassword, temporaryPassword, verifyPassword } from "./password.ts";
 
 const now = "2026-11-24T13:00:00.000Z";
@@ -178,4 +178,24 @@ test("only a new email can become an admin", () => {
   assert.equal(created.accounts.at(-1)?.status, "approved");
   const clash = createAdmin(created.accounts, { name: "Second Admin", email: "second@example.com", passwordHash: "hash" }, now);
   assert.match(clash.error ?? "", /already/);
+});
+
+test("importing judges adds new rows and upgrades pending ones", () => {
+  const pending = requestJudge([], { name: "Pending Judge", email: "pending@example.com", passwordHash: "old" }, now);
+  const result = importApprovedJudges(
+    pending.accounts,
+    [
+      { email: "pending@example.com", passwordHash: "new" },
+      { email: "new@example.com", name: "New Judge", passwordHash: "hash", setPassword: true },
+      { email: "new@example.com", passwordHash: "hash", setPassword: true },
+    ],
+    now,
+  );
+  assert.deepEqual(result.added, ["new@example.com"]);
+  assert.deepEqual(result.updated, ["pending@example.com"]);
+  assert.equal(result.skipped.length, 1);
+  const imported = result.accounts.find((account) => account.email === "new@example.com");
+  assert.equal(imported?.status, "approved");
+  assert.equal(imported?.mustChangePassword, true);
+  assert.equal(result.accounts.find((account) => account.email === "pending@example.com")?.status, "approved");
 });

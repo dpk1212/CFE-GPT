@@ -53,11 +53,14 @@ function when(value: string) {
 export function AdminAccounts({ accounts, view }: { accounts: DeskAccount[]; view: "judges" | "admins" }) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState("");
   const [draftPassword, setDraftPassword] = useState("");
   const [revealed, setRevealed] = useState<{ email: string; password: string } | null>(null);
   const [copied, setCopied] = useState("");
+  const [importText, setImportText] = useState("");
+  const [importName, setImportName] = useState("");
   const pending = accounts.filter((account) => account.role === "judge" && account.status === "pending");
   const judges = accounts.filter((account) => account.role === "judge" && account.status === "approved");
   const admins = accounts.filter((account) => account.role === "admin" && account.status === "approved");
@@ -186,6 +189,51 @@ export function AdminAccounts({ accounts, view }: { accounts: DeskAccount[]; vie
     router.refresh();
   }
 
+  async function onPickSpreadsheet(file: File | null) {
+    if (!file) return;
+    setImportName(file.name);
+    setImportText(await file.text());
+  }
+
+  async function importJudges(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!importText.trim()) {
+      setMessage("Choose a CSV export or paste spreadsheet rows first.");
+      return;
+    }
+    setBusy("import-judges");
+    setMessage("");
+    const response = await fetch("/api/admin/judges/import", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: importText }),
+    });
+    const body = (await response.json().catch(() => null)) as {
+      error?: string;
+      added?: number;
+      updated?: number;
+      skipped?: number;
+      details?: { skipped: { email: string; reason: string }[] };
+      parseErrors?: { line: number; message: string }[];
+    } | null;
+    setBusy("");
+    if (!response.ok) {
+      const parseHint = body?.parseErrors?.[0]?.message;
+      setMessage(body?.error ?? parseHint ?? "The spreadsheet could not be imported.");
+      return;
+    }
+    const skippedSample = body?.details?.skipped?.slice(0, 3).map((item) => item.email).join(", ");
+    setMessage(
+      `Imported ${body?.added ?? 0} new judge${body?.added === 1 ? "" : "s"}` +
+        `${body?.updated ? `, upgraded ${body.updated} pending` : ""}` +
+        `${body?.skipped ? `, skipped ${body.skipped}${skippedSample ? ` (${skippedSample})` : ""}` : ""}.`,
+    );
+    setImportText("");
+    setImportName("");
+    if (fileRef.current) fileRef.current.value = "";
+    router.refresh();
+  }
+
   if (view === "judges") {
     return (
       <div className="console-stack">
@@ -247,6 +295,39 @@ export function AdminAccounts({ accounts, view }: { accounts: DeskAccount[]; vie
               <button className="btn-line" type="button" disabled={!draftPassword} onClick={() => copyPassword(draftPassword)}>Copy</button>
             </div>
             <button className="btn-solid" type="submit" disabled={busy === "add-judge"}>{busy === "add-judge" ? "Saving" : "Add judge"}</button>
+          </form>
+        </section>
+        <section className="judge-import">
+          <h2>Import from a spreadsheet</h2>
+          <p className="quiet">
+            Upload a CSV or TSV export from Excel or Google Sheets. Include an <strong>email</strong> column.
+            Optional columns: <strong>name</strong>, <strong>password</strong> (or Temporary Password). A
+            headerless file can be email, name, password in that order. Blank passwords mean Google sign-in
+            only.
+          </p>
+          <form className="stack-form judge-import-form" onSubmit={importJudges}>
+            <label className="file-field">
+              Spreadsheet file
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
+                onChange={(event) => void onPickSpreadsheet(event.target.files?.[0] ?? null)}
+              />
+            </label>
+            {importName ? <p className="quiet">Loaded {importName}</p> : null}
+            <label>
+              Or paste rows
+              <textarea
+                rows={8}
+                value={importText}
+                onChange={(event) => setImportText(event.target.value)}
+                placeholder={"email,name,password\njudge@example.com,Ada Judge,\nsecond@example.com,,"}
+              />
+            </label>
+            <button className="btn-solid" type="submit" disabled={busy === "import-judges"}>
+              {busy === "import-judges" ? "Importing" : "Import judges"}
+            </button>
           </form>
         </section>
         <section>

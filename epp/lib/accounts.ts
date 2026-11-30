@@ -182,6 +182,53 @@ export function removeJudge(accounts: Account[], email: string) {
   return { accounts: accounts.filter((account) => account.email !== target), removed: existing };
 }
 
+export type JudgeImportRow = {
+  email: string;
+  name?: string;
+  passwordHash: string;
+  setPassword?: boolean;
+};
+
+export type JudgeImportResult = {
+  accounts: Account[];
+  added: string[];
+  updated: string[];
+  skipped: { email: string; reason: string }[];
+};
+
+/** Bulk-approve judges from a spreadsheet. Uses the same rules as addApprovedJudge. */
+export function importApprovedJudges(accounts: Account[], rows: JudgeImportRow[], now: string): JudgeImportResult {
+  let next = accounts;
+  const added: string[] = [];
+  const updated: string[] = [];
+  const skipped: { email: string; reason: string }[] = [];
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const email = normalizeEmail(row.email);
+    if (!email) continue;
+    if (seen.has(email)) {
+      skipped.push({ email, reason: "Duplicate row in this import." });
+      continue;
+    }
+    seen.add(email);
+    const before = next.find((account) => account.email === email);
+    const result = addApprovedJudge(
+      next,
+      { email, name: row.name, passwordHash: row.passwordHash, setPassword: Boolean(row.setPassword) },
+      now,
+    );
+    if (result.error) {
+      skipped.push({ email, reason: result.error });
+      continue;
+    }
+    next = result.accounts;
+    if (before && before.status !== "approved") updated.push(email);
+    else if (!before) added.push(email);
+    else skipped.push({ email, reason: "This judge is already approved." });
+  }
+  return { accounts: next, added, updated, skipped };
+}
+
 export function createAdmin(accounts: Account[], input: { name: string; email: string; passwordHash: string }, now: string) {
   const name = input.name.trim().replace(/\s+/g, " ");
   const email = normalizeEmail(input.email);

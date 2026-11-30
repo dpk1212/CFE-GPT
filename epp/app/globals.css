@@ -1180,6 +1180,24 @@ p { margin: 0; }
 .section-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .console-stack h2 { color: var(--blue); font-size: 18px; }
 .count-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; background: var(--maize); color: var(--blue); font-size: 14px; letter-spacing: 0; }
+.judge-import-form { max-width: 520px; }
+.judge-import-form .btn-solid { width: 100%; }
+.judge-import-form textarea {
+  border: 1px solid rgba(0, 39, 76, 0.2);
+  border-radius: 0;
+  padding: 0.7rem 0.75rem;
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+.file-field input[type="file"] {
+  padding: 10px 0;
+  border: 0;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+}
 .admin-console .btn, .console-save .btn, .google-login { min-height: 44px; padding: 12px 22px; letter-spacing: 0.08em; }
 .account-block { margin-bottom: 28px; }
 .account-block h2 { color: var(--blue); font-size: 16px; }
