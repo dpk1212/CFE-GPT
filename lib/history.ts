@@ -23,7 +23,7 @@ const raw: Omit<HistoryYear, "prizeCumulative" | "scholarshipDollarsCumulative">
   { academic: "2022–23", cycle: "2024", enrollment: 6044, ugShare: 0.19, partners: 16, majors: 133, departments: 54, ventureTests: 703, prize: 33500, scholarships: 212, scholarshipDollars: 275690 },
   { academic: "2023–24", cycle: "2025", enrollment: 7144, ugShare: 0.21, partners: 17, majors: 132, departments: 71, ventureTests: 1093, prize: 11000, scholarships: 228, scholarshipDollars: 539522.33 },
   { academic: "2024–25", cycle: "2026", enrollment: 7804, ugShare: 0.23, partners: 28, majors: 141, departments: 73, ventureTests: 1339, prize: 735000, scholarships: 312, scholarshipDollars: 484871 },
-  { academic: "2025–26", cycle: "2027", enrollment: 8191, ugShare: 0.23, partners: 27, majors: 134, departments: 75, ventureTests: 3329, prize: 73250, scholarships: 289, scholarshipDollars: 788350 },
+  { academic: "2025–26", cycle: "2027", enrollment: 8191, ugShare: 0.23, partners: 28, majors: 134, departments: 75, ventureTests: 3329, prize: 73250, scholarships: 289, scholarshipDollars: 788350 },
 ];
 
 let prizeCumulative = 0;

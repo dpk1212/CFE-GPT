@@ -103,7 +103,6 @@ export function HistoryDashboard() {
         </div>
       </section>
       <div className="dash-toolbar" data-reveal="item">
-        <p>Each change is from 2024–25. Show the rankings year or the academic year.</p>
         <div className="segment" role="group" aria-label="Axis labels">
           <button type="button" aria-pressed={mode === "cycle"} className={mode === "cycle" ? "on" : ""} onClick={() => setMode("cycle")}>Rankings year</button>
           <button type="button" aria-pressed={mode === "academic"} className={mode === "academic" ? "on" : ""} onClick={() => setMode("academic")}>Academic year</button>
