@@ -234,7 +234,7 @@ img { display: block; max-width: 100%; }
 .signature strong { display: block; font-family: var(--display); font-size: clamp(2rem, 3vw, 2.8rem); font-weight: 600; letter-spacing: 0; text-transform: none; line-height: 1; }
 .signature span { display: block; margin-top: 0.35rem; color: rgba(255,255,255,0.72); font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; }
 
-.dash-toolbar { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-end; margin: 0 0 0.9rem; max-width: 1280px; margin-left: auto; margin-right: auto; }
+.dash-toolbar { display: flex; justify-content: flex-end; gap: 1rem; align-items: flex-end; margin: 0 0 0.9rem; max-width: 1280px; margin-left: auto; margin-right: auto; }
 .dash-toolbar p { margin: 0; color: var(--muted); max-width: 46rem; font-size: 0.95rem; }
 .segment { display: flex; background: white; border: 1px solid rgba(0,39,76,0.16); }
 .segment button { background: transparent; color: var(--blue); border: 0; padding: 0.5rem 0.85rem; font-weight: 600; letter-spacing: 0.04em; }
